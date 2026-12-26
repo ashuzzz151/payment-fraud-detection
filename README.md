@@ -2,8 +2,8 @@
 
 **ML Zoomcamp Capstone 1** · End-to-end payment fraud detection system powered by **XGBoost**, **FastAPI**, **Docker**, and an interactive glassmorphic **HTML/CSS/JS** web app.
 
-- **Live Demo:** [Live Demo on Render](<RENDER_URL_HERE>)
-- **API Documentation:** `<RENDER_URL_HERE>/docs` (Swagger UI) · Local: `http://localhost:8000/docs`
+- **Live Demo:** [https://payment-fraud-detection-y8ku.onrender.com](https://payment-fraud-detection-y8ku.onrender.com)
+- **API Documentation:** [https://payment-fraud-detection-y8ku.onrender.com/docs](https://payment-fraud-detection-y8ku.onrender.com/docs) (Swagger UI) · Local: `http://localhost:8000/docs`
 
 ---
 
@@ -215,7 +215,27 @@ The `Dockerfile` binds to `${PORT:-8000}`, so it deploys cleanly to Render with 
 3. Connect your GitHub repository and select **Docker** as the Runtime/Environment.
 4. Keep the default **Dockerfile** path (`./Dockerfile`) and choose the **Free** (or desired) instance plan.
 5. Set the **Health Check Path** to `/health`.
-6. Click **Create Web Service**. Once deployed, update `<RENDER_URL_HERE>` at the top of this `README.md`.
+6. Click **Create Web Service**.
+
+### Verify the Live Deployment
+
+```bash
+# Health check
+curl https://payment-fraud-detection-y8ku.onrender.com/health
+
+# Live prediction check
+curl -X POST https://payment-fraud-detection-y8ku.onrender.com/predict \
+  -H "Content-Type: application/json" \
+  -d '{
+    "step": 410,
+    "type": "TRANSFER",
+    "amount": 650000.0,
+    "oldbalanceOrg": 650000.0,
+    "newbalanceOrig": 0.0,
+    "oldbalanceDest": 0.0,
+    "newbalanceDest": 0.0
+  }'
+```
 
 ---
 
