@@ -1,0 +1,9 @@
+.venv/
+venv/
+data/
+notebooks/
+.git/
+__pycache__/
+images/
+.ipynb_checkpoints/
+.DS_Store

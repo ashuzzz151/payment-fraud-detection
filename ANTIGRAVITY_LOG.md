@@ -62,3 +62,34 @@ All completed tasks and file modifications across every phase are recorded here 
   - Command: `.venv\Scripts\jupyter.exe nbconvert --to notebook --execute --inplace --ExecutePreprocessor.timeout=600 notebooks/notebook.ipynb` (with Jupyter/IPython/MPL config dirs pointed to writable scratch path)
     - Result: Exit code `0` — executed cleanly top-to-bottom in `1m47s`, wrote `330,203` bytes to `notebooks/notebook.ipynb`.
   - Verified all 3 SVG files exist in `images/`: `fraud_by_type.svg`, `amount_distribution.svg`, `pr_curve_comparison.svg`.
+
+---
+
+## 2026-12-26 — Phase 3: Production Training Script, FastAPI Service, Interactive UI & Docker
+
+- **Phase/Task:** Phase 3 — Production Training Script, FastAPI Service, Interactive UI, and Docker
+- **Files created/modified:**
+  - `src/train.py` (trains tuned XGBoost + `DictVectorizer`, tunes thresholds on validation, saves bundle to `models/model.bin`)
+  - `models/model.bin` (`286.6 KB` — serialized vectorizer, XGBoost model, thresholds, hyperparameters, and metrics)
+  - `src/predict.py` (FastAPI app loading `models/model.bin`, serving `static/index.html` at `GET /`, `GET /health`, and `POST /predict` with Pydantic validation)
+  - `static/index.html`, `static/styles.css`, `static/app.js` (interactive light-mode UI with presets, risk meter, color-coded tier badge, `/docs` link, loading & error states)
+  - `test_api.py` (smoke test sending legitimate `PAYMENT` and suspicious `TRANSFER` payloads to `http://localhost:8000/predict`)
+  - `Dockerfile` (lean `python:3.11-slim` image exposing `8000` and running `uvicorn src.predict:app --host 0.0.0.0 --port ${PORT:-8000}`)
+  - `.dockerignore` (ignores `.venv/`, `venv/`, `data/`, `notebooks/`, `.git/`, `__pycache__/`, `images/`, `.ipynb_checkpoints/`, `.DS_Store`)
+  - `ANTIGRAVITY_LOG.md` (appended this Phase 3 entry)
+- **Summary of changes/decisions:**
+  - Exported the tuned **XGBoost** model from `notebooks/notebook.ipynb` (`n_estimators=300, max_depth=3, learning_rate=0.05, min_child_weight=1, subsample=0.8, colsample_bytree=0.8, scale_pos_weight=1126.82`), which tied Random Forest on validation PR-AUC (`1.000000`).
+  - Saved validation-tuned XGBoost thresholds matching the exported model: `REVIEW >= 0.0080`, `BLOCK >= 0.9999`.
+  - Built `src/predict.py` computing the exact 5 engineered features at inference time before vectorizing.
+  - Built a clean, responsive light-mode UI in `static/` wired to `POST /predict` with two one-click presets and a link to `/docs`.
+  - Created `Dockerfile` and `.dockerignore` compatible with both local Docker and Render (`${PORT:-8000}`).
+  - No GitHub push performed.
+- **Verification command run & result:**
+  - Command: `.venv\Scripts\python.exe src/train.py`
+    - Result: Exit code `0` — Val ROC-AUC `1.000000` / PR-AUC `1.000000`; Test ROC-AUC `0.999997` / PR-AUC `0.999316`; Thresholds `REVIEW >= 0.0080 | BLOCK >= 0.9999`; Test CM `TN=49834, FP=0, FN=9, TP=157`; saved `models/model.bin` (`286.6 KB`).
+  - Command: Started Uvicorn (`src.predict:app`) on `127.0.0.1:8000`, executed `.venv\Scripts\python.exe test_api.py`, probed `GET /`, and stopped Uvicorn cleanly.
+    - Result: Exit code `0`
+      - `GET /health` -> HTTP `200` `{'status': 'ok'}`
+      - `POST /predict` (Legitimate `PAYMENT`) -> HTTP `200` (`fraud_probability: 0.000038`, `is_fraud: false`, `risk_tier: "APPROVE"`, `threshold_used: 0.9999`)
+      - `POST /predict` (Suspicious `TRANSFER`) -> HTTP `200` (`fraud_probability: 0.999996`, `is_fraud: true`, `risk_tier: "BLOCK"`, `threshold_used: 0.9999`)
+      - `GET /` -> HTTP `200` (`4915` bytes)
