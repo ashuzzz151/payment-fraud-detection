@@ -5,11 +5,6 @@
 - **Live Demo:** [Live Demo on Render](<RENDER_URL_HERE>)
 - **API Documentation:** `<RENDER_URL_HERE>/docs` (Swagger UI) · Local: `http://localhost:8000/docs`
 
-> **Live App Screenshot**
->
-> ![Live App Screenshot Placeholder](images/app_screenshot_placeholder.png)
-> *(Replace with a screenshot of the deployed web app once live on Render.)*
-
 ---
 
 ## 1. Problem Description
