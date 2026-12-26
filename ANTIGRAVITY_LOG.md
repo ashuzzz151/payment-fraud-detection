@@ -154,3 +154,18 @@ All completed tasks and file modifications across every phase are recorded here 
   - Tightened `.bench-table` horizontal padding/font size (`12px 10px`, `13px`) and allowed the hyperparameters column to wrap cleanly so all columns fit on desktop without clipping.
 - **Verification command run & result:**
   - Verified `color-scheme`, `::-webkit-scrollbar`, `scrollbar-width`, `scrollbar-color`, and `.bench-table` rules in `static/styles.css` via PowerShell `Select-String`.
+
+---
+
+## 2026-12-26 — Phase 5: Recruiter- & Reviewer-Ready `README.md`
+
+- **Phase/Task:** Phase 5 — Final `README.md` Documentation
+- **Files created/modified:**
+  - `README.md` (complete documentation covering Live Demo placeholder, Problem Description, Dataset & Reproducibility, EDA & Feature Engineering with embedded SVGs, Model Selection & Tuning table, Project Structure tree, PowerShell/Bash local setup, Docker build/run/verify, Render cloud deployment steps, and Author links)
+  - `ANTIGRAVITY_LOG.md` (appended this Phase 5 entry)
+- **Summary of changes/decisions:**
+  - Aligned every metric, hyperparameter, threshold, confusion matrix value, and file path directly with `notebooks/notebook.ipynb`, `src/train.py`, and the workspace directory tree.
+  - Included all 3 exported SVG visuals (`images/fraud_by_type.svg`, `images/amount_distribution.svg`, `images/pr_curve_comparison.svg`).
+  - Added placeholders for `<RENDER_URL_HERE>` and the live app screenshot so they can be filled in after deployment.
+- **Verification command run & result:**
+  - Verified project tree via PowerShell `Get-ChildItem` before writing `README.md`; all referenced files and images exist on disk (except the intentional `images/app_screenshot_placeholder.png` placeholder).
