@@ -10,6 +10,7 @@ RUN pip install --no-cache-dir -r requirements.txt
 
 COPY src/ ./src/
 COPY static/ ./static/
+COPY images/ ./images/
 COPY models/model.bin ./models/model.bin
 
 EXPOSE 8000

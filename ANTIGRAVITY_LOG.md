@@ -93,3 +93,64 @@ All completed tasks and file modifications across every phase are recorded here 
       - `POST /predict` (Legitimate `PAYMENT`) -> HTTP `200` (`fraud_probability: 0.000038`, `is_fraud: false`, `risk_tier: "APPROVE"`, `threshold_used: 0.9999`)
       - `POST /predict` (Suspicious `TRANSFER`) -> HTTP `200` (`fraud_probability: 0.999996`, `is_fraud: true`, `risk_tier: "BLOCK"`, `threshold_used: 0.9999`)
       - `GET /` -> HTTP `200` (`4915` bytes)
+
+---
+
+## 2026-12-26 — Phase 3b: Portfolio Glassmorphic UI Upgrade & `/images` Mount
+
+- **Phase/Task:** Portfolio UI Upgrade (Adaptive Dark/Light Glassmorphism, Animations, Live Features, Benchmarks, EDA Gallery & Footer)
+- **Files created/modified:**
+  - `src/predict.py` (mounted `images/` at `/images`; `POST /predict` request/response schema unchanged)
+  - `Dockerfile` (added `COPY images/ ./images/`)
+  - `.dockerignore` (removed `images/` so Phase 2 SVG charts ship inside the container)
+  - `static/index.html` (`24,098` bytes — sticky navbar, hero & 2-column live scorer, live engineered features breakdown, About & 5 interactive feature cards, model benchmark table + ROI callout, tabbed EDA SVG gallery, author footer)
+  - `static/styles.css` (`21,345` bytes — adaptive Dark/Light CSS tokens, frosted-glass `backdrop-filter: blur(16px)`, ambient glow orbs, radial gauge, button ripple, responsive layout, scroll-reveal transitions)
+  - `static/app.js` (`10,335` bytes — `prefers-color-scheme` + `localStorage` theme toggle, IntersectionObserver reveals, button ripple, smooth tab switcher, animated probability counter & radial gauge, live engineered feature calculation on input)
+  - `ANTIGRAVITY_LOG.md` (appended this UI upgrade entry)
+- **Summary of changes/decisions:**
+  - Kept the exact `POST /predict` schema and `models/model.bin` contract untouched.
+  - Populated benchmark table with exact chronological validation/test metrics from `notebooks/notebook.ipynb` and `src/train.py` (highlighting deployed tuned XGBoost alongside Random Forest and Logistic Regression baseline).
+  - Mounted `images/` at `/images` and ensured light-mode SVGs render inside crisp white chart frames so they remain high-contrast in both light and dark modes.
+  - Added author footer for **Ashutosh Kumar** with links to GitHub (`https://github.com/ashuzzz151`), LinkedIn (`https://www.linkedin.com/in/ashuzzz151`), and Swagger (`/docs`).
+- **Verification command run & result:**
+  - Started Uvicorn (`src.predict:app`) on `127.0.0.1:8000`, verified all static/image routes and ran `test_api.py`, then stopped Uvicorn cleanly.
+  - Result: Exit code `0`
+    - `GET /` -> HTTP `200` (`24,098` bytes)
+    - `GET /health` -> HTTP `200` (`15` bytes)
+    - `GET /static/styles.css` -> HTTP `200` (`21,345` bytes)
+    - `GET /static/app.js` -> HTTP `200` (`10,335` bytes)
+    - `GET /images/fraud_by_type.svg` -> HTTP `200` (`20,247` bytes)
+    - `GET /images/amount_distribution.svg` -> HTTP `200` (`44,820` bytes)
+    - `GET /images/pr_curve_comparison.svg` -> HTTP `200` (`15,080` bytes)
+    - `POST /predict` (Legitimate `PAYMENT`) -> HTTP `200` (`fraud_probability: 3.8e-05`, `risk_tier: "APPROVE"`)
+    - `POST /predict` (Suspicious `TRANSFER`) -> HTTP `200` (`fraud_probability: 0.999996`, `risk_tier: "BLOCK"`)
+
+---
+
+## 2026-12-26 — Phase 3c: Dataset & Provenance Card + Kaggle Footer Link
+
+- **Phase/Task:** Add glassmorphic Dataset & Provenance card and Kaggle Dataset footer link
+- **Files created/modified:**
+  - `static/index.html` (added Dataset & Provenance card inside `#about` with PaySim link, citation, scale/sampling, fraud pattern & dropped columns, and 4 key stat pills; added Kaggle Dataset link button in footer)
+  - `static/styles.css` (added Dark/Light glassmorphic styles for `.provenance-card`, `.provenance-pills`, `.prov-pill`, `.provenance-grid`, and responsive breakpoint)
+  - `ANTIGRAVITY_LOG.md` (appended this entry)
+- **Summary of changes/decisions:**
+  - Kept existing layout, animations, and `POST /predict` logic completely untouched.
+  - Added direct external link to `https://www.kaggle.com/datasets/ealaxi/paysim1` (`target="_blank" rel="noopener noreferrer"`) in both the provenance card and the footer.
+- **Verification command run & result:**
+  - Checked `static/index.html` and `static/styles.css` with PowerShell content assertions verifying all required details and URLs are present.
+
+---
+
+## 2026-12-26 — Phase 3d: Liquid-Glass Scrollbars & Benchmark Table Polish
+
+- **Phase/Task:** Custom transparent liquid-glass scrollbars and Model Comparison table desktop fit polish
+- **Files created/modified:**
+  - `static/styles.css` (added `color-scheme: light/dark`, theme-aware scrollbar CSS tokens, global and `.table-scroll` / `.table-wrapper` WebKit scrollbar styling + Firefox `scrollbar-width`/`scrollbar-color` fallbacks, and tighter desktop `.bench-table` padding/wrapping)
+  - `ANTIGRAVITY_LOG.md` (appended this entry)
+- **Summary of changes/decisions:**
+  - Set `color-scheme: dark` on `[data-theme="dark"]` and `color-scheme: light` on `:root` so native tracks never flash white in dark mode.
+  - Styled slim `8px × 6px` floating glass pill thumbs (`background-clip: padding-box`, transparent track, frosted border, accent hover tint) with full Dark/Light adaptation.
+  - Tightened `.bench-table` horizontal padding/font size (`12px 10px`, `13px`) and allowed the hyperparameters column to wrap cleanly so all columns fit on desktop without clipping.
+- **Verification command run & result:**
+  - Verified `color-scheme`, `::-webkit-scrollbar`, `scrollbar-width`, `scrollbar-color`, and `.bench-table` rules in `static/styles.css` via PowerShell `Select-String`.

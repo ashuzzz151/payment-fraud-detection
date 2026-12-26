@@ -3,129 +3,529 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Payment Fraud Detection</title>
+  <title>Payment Fraud Detection &middot; Real-Time ML Risk Engine</title>
+  <meta name="description" content="End-to-end Payment Fraud Detection system using PaySim, XGBoost, and FastAPI." />
   <link rel="stylesheet" href="/static/styles.css" />
 </head>
 <body>
-  <div class="page">
-    <header class="header">
-      <div>
-        <p class="eyebrow">ML Zoomcamp Capstone 1 &middot; Tuned XGBoost</p>
-        <h1>Payment Fraud Detection</h1>
-        <p class="subtitle">Real-time transaction risk scoring using PaySim balance and temporal signals.</p>
-      </div>
-      <a class="docs-link" href="/docs" target="_blank" rel="noopener noreferrer">
-        API Docs (/docs) &rarr;
-      </a>
-    </header>
-
-    <main class="grid">
-      <section class="card">
-        <div class="card-header">
-          <h2>Transaction Details</h2>
-          <div class="preset-group">
-            <button type="button" id="btn-legit" class="btn btn-secondary">Load Legitimate Example</button>
-            <button type="button" id="btn-fraud" class="btn btn-danger-outline">Load Fraud Example</button>
-          </div>
-        </div>
-
-        <form id="predict-form" novalidate>
-          <div class="form-grid">
-            <div class="field">
-              <label for="step">Time Step (hour)</label>
-              <input type="number" id="step" name="step" min="1" step="1" value="120" required />
-            </div>
-
-            <div class="field">
-              <label for="type">Transaction Type</label>
-              <select id="type" name="type" required>
-                <option value="PAYMENT">PAYMENT</option>
-                <option value="TRANSFER" selected>TRANSFER</option>
-                <option value="CASH_OUT">CASH_OUT</option>
-                <option value="CASH_IN">CASH_IN</option>
-                <option value="DEBIT">DEBIT</option>
-              </select>
-            </div>
-
-            <div class="field field-full">
-              <label for="amount">Amount (USD)</label>
-              <input type="number" id="amount" name="amount" min="0" step="0.01" value="250000.00" required />
-            </div>
-
-            <div class="field">
-              <label for="oldbalanceOrg">Origin Balance Before</label>
-              <input type="number" id="oldbalanceOrg" name="oldbalanceOrg" min="0" step="0.01" value="250000.00" required />
-            </div>
-
-            <div class="field">
-              <label for="newbalanceOrig">Origin Balance After</label>
-              <input type="number" id="newbalanceOrig" name="newbalanceOrig" min="0" step="0.01" value="0.00" required />
-            </div>
-
-            <div class="field">
-              <label for="oldbalanceDest">Destination Balance Before</label>
-              <input type="number" id="oldbalanceDest" name="oldbalanceDest" min="0" step="0.01" value="0.00" required />
-            </div>
-
-            <div class="field">
-              <label for="newbalanceDest">Destination Balance After</label>
-              <input type="number" id="newbalanceDest" name="newbalanceDest" min="0" step="0.01" value="0.00" required />
-            </div>
-          </div>
-
-          <button type="submit" id="submit-btn" class="btn btn-primary">
-            Analyze Transaction
-          </button>
-        </form>
-
-        <div id="error-box" class="error-box hidden" role="alert"></div>
-      </section>
-
-      <section class="card result-card" aria-live="polite">
-        <div class="card-header">
-          <h2>Risk Assessment</h2>
-          <span id="status-badge" class="badge badge-neutral">WAITING</span>
-        </div>
-
-        <div id="empty-state" class="empty-state">
-          <p>Submit a transaction or select a preset example to evaluate its real-time fraud risk.</p>
-        </div>
-
-        <div id="result-content" class="hidden">
-          <div class="score-row">
-            <span class="score-label">Fraud Probability</span>
-            <span id="prob-value" class="score-value">0.00%</span>
-          </div>
-
-          <div class="meter-track" aria-label="Fraud risk meter">
-            <div id="meter-fill" class="meter-fill" style="width: 0%;"></div>
-          </div>
-          <div class="meter-scale">
-            <span>0%</span>
-            <span>50%</span>
-            <span>100%</span>
-          </div>
-
-          <dl class="metrics-list">
-            <div class="metric-item">
-              <dt>Decision Tier</dt>
-              <dd id="tier-text">-</dd>
-            </div>
-            <div class="metric-item">
-              <dt>Flagged as Fraud</dt>
-              <dd id="is-fraud-text">-</dd>
-            </div>
-            <div class="metric-item">
-              <dt>Block Threshold Used</dt>
-              <dd id="threshold-text">-</dd>
-            </div>
-          </dl>
-
-          <p id="decision-note" class="decision-note"></p>
-        </div>
-      </section>
-    </main>
+  <!-- Ambient Glow Orbs -->
+  <div class="ambient-bg" aria-hidden="true">
+    <span class="orb orb-1"></span>
+    <span class="orb orb-2"></span>
+    <span class="orb orb-3"></span>
   </div>
+
+  <!-- Top Sticky Glass Navbar -->
+  <header class="navbar">
+    <div class="nav-inner">
+      <a href="#scorer" class="brand">
+        <span class="brand-icon" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+            <path d="m9 12 2 2 4-4"/>
+          </svg>
+        </span>
+        <span class="brand-text">FraudShield<span class="brand-accent">ML</span></span>
+      </a>
+
+      <nav class="nav-links" aria-label="Primary navigation">
+        <a href="#scorer">Live Scorer</a>
+        <a href="#about">About &amp; Features</a>
+        <a href="#benchmarks">Model Benchmarks</a>
+        <a href="#visuals">EDA Visuals</a>
+      </nav>
+
+      <div class="nav-actions">
+        <a class="nav-docs-btn" href="/docs" target="_blank" rel="noopener noreferrer">
+          <span>API Docs</span>
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M7 17 17 7"/><path d="M7 7h10v10"/>
+          </svg>
+        </a>
+
+        <button type="button" id="theme-toggle" class="theme-toggle" aria-label="Toggle dark or light theme" title="Toggle theme">
+          <svg class="icon-sun" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="4"/>
+            <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/>
+          </svg>
+          <svg class="icon-moon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>
+          </svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- Hero & Live Scorer -->
+    <section id="scorer" class="hero section">
+      <div class="hero-copy reveal">
+        <span class="pill-badge">ML Zoomcamp Capstone 1 &middot; Tuned XGBoost</span>
+        <h1>Real-Time <span class="gradient-text">Payment Fraud</span> Detection</h1>
+        <p class="hero-subtitle">
+          Score mobile money transactions instantly with a leakage-free, time-split XGBoost engine engineered for high-imbalance precision and 3-tier business routing.
+        </p>
+        <div class="hero-stats">
+          <div class="stat-chip">
+            <span class="stat-val">250K</span>
+            <span class="stat-lbl">Time-Ordered Rows</span>
+          </div>
+          <div class="stat-chip">
+            <span class="stat-val">0.9993</span>
+            <span class="stat-lbl">Test PR-AUC</span>
+          </div>
+          <div class="stat-chip">
+            <span class="stat-val">0</span>
+            <span class="stat-lbl">Test False Positives</span>
+          </div>
+          <div class="stat-chip">
+            <span class="stat-val">&lt; 5 ms</span>
+            <span class="stat-lbl">Inference Latency</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="scorer-grid">
+        <!-- Left Card: Transaction Form -->
+        <div class="glass-card reveal">
+          <div class="card-header">
+            <div>
+              <h2>Transaction Input</h2>
+              <p class="card-caption">Matches the live <code>POST /predict</code> schema</p>
+            </div>
+            <div class="preset-group">
+              <button type="button" id="btn-legit" class="btn btn-preset-legit">
+                Load Legitimate Example
+              </button>
+              <button type="button" id="btn-fraud" class="btn btn-preset-fraud">
+                Load Fraud Example
+              </button>
+            </div>
+          </div>
+
+          <form id="predict-form" novalidate>
+            <div class="form-grid">
+              <div class="field">
+                <label for="step">Time Step (hour)</label>
+                <input type="number" id="step" name="step" min="1" step="1" value="145" required />
+              </div>
+
+              <div class="field">
+                <label for="type">Transaction Type</label>
+                <select id="type" name="type" required>
+                  <option value="PAYMENT" selected>PAYMENT</option>
+                  <option value="TRANSFER">TRANSFER</option>
+                  <option value="CASH_OUT">CASH_OUT</option>
+                  <option value="CASH_IN">CASH_IN</option>
+                  <option value="DEBIT">DEBIT</option>
+                </select>
+              </div>
+
+              <div class="field field-full">
+                <label for="amount">Transaction Amount (USD)</label>
+                <input type="number" id="amount" name="amount" min="0" step="0.01" value="4250.50" required />
+              </div>
+
+              <div class="field">
+                <label for="oldbalanceOrg">Origin Balance Before</label>
+                <input type="number" id="oldbalanceOrg" name="oldbalanceOrg" min="0" step="0.01" value="48200.00" required />
+              </div>
+
+              <div class="field">
+                <label for="newbalanceOrig">Origin Balance After</label>
+                <input type="number" id="newbalanceOrig" name="newbalanceOrig" min="0" step="0.01" value="43949.50" required />
+              </div>
+
+              <div class="field">
+                <label for="oldbalanceDest">Destination Balance Before</label>
+                <input type="number" id="oldbalanceDest" name="oldbalanceDest" min="0" step="0.01" value="0.00" required />
+              </div>
+
+              <div class="field">
+                <label for="newbalanceDest">Destination Balance After</label>
+                <input type="number" id="newbalanceDest" name="newbalanceDest" min="0" step="0.01" value="0.00" required />
+              </div>
+            </div>
+
+            <button type="submit" id="submit-btn" class="btn btn-primary ripple-btn">
+              <span class="btn-label">Analyze Transaction</span>
+              <span class="btn-spinner hidden" aria-hidden="true"></span>
+            </button>
+          </form>
+
+          <div id="error-box" class="error-box hidden" role="alert"></div>
+        </div>
+
+        <!-- Right Card: Live Risk Assessment + Engineered Features Breakdown -->
+        <div class="glass-card result-card reveal" aria-live="polite">
+          <div class="card-header">
+            <div>
+              <h2>Risk Assessment</h2>
+              <p class="card-caption">3-tier policy: APPROVE / REVIEW / BLOCK</p>
+            </div>
+            <span id="status-badge" class="badge badge-neutral">WAITING</span>
+          </div>
+
+          <div id="empty-state" class="empty-state">
+            <div class="empty-icon" aria-hidden="true">
+              <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+                <path d="M12 8v4"/><path d="M12 16h.01"/>
+              </svg>
+            </div>
+            <p>Choose a preset or enter transaction details, then click <strong>Analyze Transaction</strong> to score in real time.</p>
+          </div>
+
+          <div id="result-content" class="hidden">
+            <!-- Animated Radial Gauge -->
+            <div class="gauge-wrap">
+              <svg class="radial-gauge" viewBox="0 0 180 180" aria-label="Fraud probability gauge">
+                <circle class="gauge-bg" cx="90" cy="90" r="76" />
+                <circle id="gauge-progress" class="gauge-progress" cx="90" cy="90" r="76" />
+              </svg>
+              <div class="gauge-center">
+                <span id="prob-value" class="gauge-percent">0.00%</span>
+                <span class="gauge-sub">Fraud Probability</span>
+              </div>
+            </div>
+
+            <!-- Linear Bar Fill -->
+            <div class="meter-track" aria-hidden="true">
+              <div id="meter-fill" class="meter-fill"></div>
+            </div>
+            <div class="meter-scale">
+              <span>0%</span>
+              <span>REVIEW &ge; 0.80%</span>
+              <span>BLOCK &ge; 99.99%</span>
+            </div>
+
+            <div class="mini-metrics">
+              <div class="mini-metric">
+                <span class="mm-label">Risk Tier</span>
+                <span id="tier-text" class="mm-value">-</span>
+              </div>
+              <div class="mini-metric">
+                <span class="mm-label">Flagged Fraud</span>
+                <span id="is-fraud-text" class="mm-value">-</span>
+              </div>
+              <div class="mini-metric">
+                <span class="mm-label">Threshold Used</span>
+                <span id="threshold-text" class="mm-value">-</span>
+              </div>
+            </div>
+
+            <p id="decision-note" class="decision-note"></p>
+          </div>
+
+          <!-- Live Engineered Features Breakdown -->
+          <div class="features-breakdown">
+            <div class="fb-header">
+              <h3>Live Engineered Features</h3>
+              <span class="fb-tag">Computed on input</span>
+            </div>
+            <div class="fb-grid">
+              <div class="fb-item">
+                <span class="fb-name">balance_diff_orig</span>
+                <span id="feat-diff-orig" class="fb-val">$4,250.50</span>
+              </div>
+              <div class="fb-item">
+                <span class="fb-name">balance_diff_dest</span>
+                <span id="feat-diff-dest" class="fb-val">$0.00</span>
+              </div>
+              <div class="fb-item">
+                <span class="fb-name">error_balance_orig</span>
+                <span id="feat-error-orig" class="fb-val">$0.00</span>
+              </div>
+              <div class="fb-item">
+                <span class="fb-name">is_emptied_account</span>
+                <span id="feat-emptied" class="fb-val">0 (No)</span>
+              </div>
+              <div class="fb-item fb-item-wide">
+                <span class="fb-name">hour_of_day</span>
+                <span id="feat-hour" class="fb-val">1 (step 145 % 24)</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- About & Feature Engineering Section -->
+    <section id="about" class="section">
+      <div class="section-header reveal">
+        <span class="section-eyebrow">Architecture &amp; Domain Signals</span>
+        <h2>About the Project &amp; Feature Engineering</h2>
+        <p class="section-subtitle">
+          Detecting rare fraud (<strong>0.1308%</strong> prevalence, <strong>763.5:1</strong> imbalance) in the Kaggle PaySim synthetic mobile money dataset demands strict leakage prevention and balance-level domain engineering.
+        </p>
+      </div>
+
+      <div class="summary-banner glass-card reveal">
+        <div class="summary-point">
+          <h3>Business Problem &amp; ROI</h3>
+          <p>Accuracy is misleading when 99.87% of payments are legitimate. This pipeline optimizes <strong>PR-AUC</strong> and dollar-value capture while avoiding false declines on genuine customers.</p>
+        </div>
+        <div class="summary-point">
+          <h3>Strict Leakage Prevention</h3>
+          <p>Dropped <code>nameOrig</code>, <code>nameDest</code>, and <code>isFlaggedFraud</code> prior to splitting. Used a chronological <strong>60 / 20 / 20 time-based split</strong> by <code>step</code> and fit <code>DictVectorizer</code> strictly on train.</p>
+        </div>
+        <div class="summary-point">
+          <h3>3-Tier Decision Routing</h3>
+          <p>Separates confident auto-approvals (<code>APPROVE</code>), borderline manual checks (<code>REVIEW</code>), and immediate automated stops (<code>BLOCK</code>) tuned solely on validation data.</p>
+        </div>
+      </div>
+
+      <article class="glass-card provenance-card reveal">
+        <div class="provenance-header">
+          <div>
+            <span class="fc-badge">Dataset &amp; Provenance</span>
+            <h3>
+              <a class="provenance-link" href="https://www.kaggle.com/datasets/ealaxi/paysim1" target="_blank" rel="noopener noreferrer">
+                PaySim: Synthetic Financial Datasets for Fraud Detection
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M7 17 17 7"/><path d="M7 7h10v10"/>
+                </svg>
+              </a>
+            </h3>
+          </div>
+          <div class="provenance-pills">
+            <span class="prov-pill">6.36M Full Rows</span>
+            <span class="prov-pill">250K Time-Ordered Sample</span>
+            <span class="prov-pill">744 Steps (30 Days)</span>
+            <span class="prov-pill">11 Raw Features &rarr; 12 Modeled Signals</span>
+          </div>
+        </div>
+
+        <div class="provenance-grid">
+          <div class="prov-item">
+            <h4>Origin &amp; Simulation</h4>
+            <p>Synthetic mobile money transaction logs generated by the PaySim simulator (<strong>E. A. Lopez-Rojas et al., EMSS 2016</strong>), calibrated from one month of real financial logs from a multinational mobile money service.</p>
+          </div>
+          <div class="prov-item">
+            <h4>Scale &amp; Sampling</h4>
+            <p>Full dataset spans 744 hourly steps (30 days, ~6.36M rows) across 5 transaction types (<code>CASH_IN</code>, <code>CASH_OUT</code>, <code>DEBIT</code>, <code>PAYMENT</code>, <code>TRANSFER</code>). This project uses a reproducible, chronologically ordered <strong>250,000-row sample</strong> (<code>0.1308%</code> fraud prevalence, <code>763.5:1</code> class imbalance).</p>
+          </div>
+          <div class="prov-item">
+            <h4>Fraud Pattern &amp; Columns Dropped</h4>
+            <p>Fraudulent agents take over customer accounts and empty funds exclusively via <code>TRANSFER</code> and <code>CASH_OUT</code>. Account IDs (<code>nameOrig</code>, <code>nameDest</code>) and the naive rule-based flag (<code>isFlaggedFraud</code>, which only flags transfers &gt; 200,000) are dropped prior to splitting to prevent leakage.</p>
+          </div>
+        </div>
+      </article>
+
+      <div class="feature-cards-grid">
+        <article class="glass-card feature-card reveal" tabindex="0">
+          <div class="fc-badge">Signal 01</div>
+          <h3><code>balance_diff_orig</code></h3>
+          <p class="fc-formula">oldbalanceOrg &minus; newbalanceOrig</p>
+          <p class="fc-desc">Captures the exact amount debited from the sender. Fraudsters frequently drain accounts cleanly to zero in a single transfer or cash-out.</p>
+        </article>
+
+        <article class="glass-card feature-card reveal" tabindex="0">
+          <div class="fc-badge">Signal 02</div>
+          <h3><code>balance_diff_dest</code></h3>
+          <p class="fc-formula">newbalanceDest &minus; oldbalanceDest</p>
+          <p class="fc-desc">Tracks whether the destination account actually credited the funds. In PaySim fraud, mule accounts often show anomalous or zero balance updates.</p>
+        </article>
+
+        <article class="glass-card feature-card reveal" tabindex="0">
+          <div class="fc-badge">Signal 03</div>
+          <h3><code>error_balance_orig</code></h3>
+          <p class="fc-formula">balance_diff_orig &minus; amount</p>
+          <p class="fc-desc">Top-ranked feature importance. Detects accounting discrepancies where the origin balance change does not reconcile with the stated transfer amount.</p>
+        </article>
+
+        <article class="glass-card feature-card reveal" tabindex="0">
+          <div class="fc-badge">Signal 04</div>
+          <h3><code>is_emptied_account</code></h3>
+          <p class="fc-formula">(newbalanceOrig == 0) &amp; (oldbalanceOrg &gt; 0)</p>
+          <p class="fc-desc">Binary flag identifying complete account takeovers where a positive balance is wiped out entirely in one transaction.</p>
+        </article>
+
+        <article class="glass-card feature-card reveal" tabindex="0">
+          <div class="fc-badge">Signal 05</div>
+          <h3><code>hour_of_day</code></h3>
+          <p class="fc-formula">step % 24</p>
+          <p class="fc-desc">Converts cumulative PaySim simulation hours into a cyclical 24-hour window, allowing models to spot off-hour bursts of suspicious transfers.</p>
+        </article>
+      </div>
+    </section>
+
+    <!-- Model Comparison & Benchmarks -->
+    <section id="benchmarks" class="section">
+      <div class="section-header reveal">
+        <span class="section-eyebrow">Chronological Validation &amp; Test Results</span>
+        <h2>Model Comparison &amp; Performance Benchmarks</h2>
+        <p class="section-subtitle">
+          Evaluated on the held-out chronological test set (<strong>50,000 transactions</strong>, steps 355&ndash;736, <strong>166 fraud cases</strong>).
+        </p>
+      </div>
+
+      <div class="glass-card table-card reveal">
+        <div class="table-scroll">
+          <table class="bench-table">
+            <thead>
+              <tr>
+                <th>Model</th>
+                <th>Key Hyperparameters</th>
+                <th>Val ROC-AUC</th>
+                <th>Val PR-AUC</th>
+                <th>Test ROC-AUC</th>
+                <th>Test PR-AUC</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr class="winner-row">
+                <td>
+                  <div class="model-name">
+                    <strong>XGBoost</strong>
+                    <span class="deployed-pill">Deployed</span>
+                  </div>
+                </td>
+                <td><code>max_depth=3, eta=0.05, min_child_weight=1, scale_pos_weight=1126.82</code></td>
+                <td class="num">1.000000</td>
+                <td class="num"><strong>1.000000</strong></td>
+                <td class="num">0.999997</td>
+                <td class="num"><strong>0.999316</strong></td>
+              </tr>
+              <tr>
+                <td>
+                  <div class="model-name">
+                    <strong>Random Forest</strong>
+                  </div>
+                </td>
+                <td><code>n_estimators=200, max_depth=8, min_samples_leaf=1</code></td>
+                <td class="num">1.000000</td>
+                <td class="num">1.000000</td>
+                <td class="num">1.000000</td>
+                <td class="num">1.000000</td>
+              </tr>
+              <tr>
+                <td>
+                  <div class="model-name">
+                    <strong>Logistic Regression</strong>
+                    <span class="baseline-pill">Baseline</span>
+                  </div>
+                </td>
+                <td><code>StandardScaler + class_weight="balanced"</code></td>
+                <td class="num">0.997777</td>
+                <td class="num">0.650349</td>
+                <td class="num">0.996302</td>
+                <td class="num">0.789079</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="roi-callout">
+          <div class="roi-stat">
+            <span class="roi-num">100.0%</span>
+            <span class="roi-lbl">Test Precision (BLOCK)</span>
+          </div>
+          <div class="roi-stat">
+            <span class="roi-num">94.58%</span>
+            <span class="roi-lbl">Test Recall (157 / 166)</span>
+          </div>
+          <div class="roi-stat">
+            <span class="roi-num">0.9721</span>
+            <span class="roi-lbl">Test F1 Score</span>
+          </div>
+          <div class="roi-text">
+            <strong>Business ROI &amp; Threshold Note:</strong> Deployed tuned <strong>XGBoost</strong> uses validation-tuned thresholds (<code>REVIEW &ge; 0.0080</code>, <code>BLOCK &ge; 0.9999</code>) yielding <strong>TN=49,834 &middot; FP=0 &middot; FN=9 &middot; TP=157</strong> on the test set&mdash;eliminating false declines on genuine customers. Both XGBoost and Random Forest tied at <code>1.0000</code> Val PR-AUC, decisively outperforming the Logistic Regression baseline (+0.2102 Test PR-AUC).
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- EDA & Evaluation Visuals -->
+    <section id="visuals" class="section">
+      <div class="section-header reveal">
+        <span class="section-eyebrow">Phase 2 Diagnostic Charts</span>
+        <h2>EDA &amp; Evaluation Visuals</h2>
+        <p class="section-subtitle">
+          High-resolution SVG charts served directly from <code>/images</code> illustrating class concentration, amount skew, and PR-AUC lift.
+        </p>
+      </div>
+
+      <div class="glass-card visuals-card reveal">
+        <div class="tab-bar" role="tablist" aria-label="EDA chart tabs">
+          <button type="button" class="tab-btn active" role="tab" aria-selected="true" data-tab="fraud-type">
+            Fraud by Type
+          </button>
+          <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="amount-dist">
+            Amount Distribution
+          </button>
+          <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="pr-curve">
+            PR Curve Comparison
+          </button>
+        </div>
+
+        <div class="tab-panels">
+          <figure class="tab-panel active" id="tab-fraud-type" role="tabpanel">
+            <div class="chart-frame">
+              <img src="/images/fraud_by_type.svg" alt="Fraudulent transaction count and fraud rate percentage by transaction type" loading="lazy" />
+            </div>
+            <figcaption>
+              <strong>Key Insight:</strong> Fraud occurs <em>exclusively</em> in <code>TRANSFER</code> (177 cases, <strong>0.8425%</strong> rate) and <code>CASH_OUT</code> (150 cases, <strong>0.1703%</strong> rate). <code>CASH_IN</code>, <code>PAYMENT</code>, and <code>DEBIT</code> exhibit zero fraud in the 250K sample.
+            </figcaption>
+          </figure>
+
+          <figure class="tab-panel" id="tab-amount-dist" role="tabpanel">
+            <div class="chart-frame">
+              <img src="/images/amount_distribution.svg" alt="Log-scale transaction amount distribution comparing legitimate and fraudulent transactions" loading="lazy" />
+            </div>
+            <figcaption>
+              <strong>Key Insight:</strong> Fraudulent transactions carry substantially larger amounts (median <strong>$382,961</strong> vs. <strong>$75,651</strong> for legitimate), shifting sharply toward the $100K&ndash;$10M range on a <code>log1p</code> scale.
+            </figcaption>
+          </figure>
+
+          <figure class="tab-panel" id="tab-pr-curve" role="tabpanel">
+            <div class="chart-frame">
+              <img src="/images/pr_curve_comparison.svg" alt="Precision-Recall curve comparison across Logistic Regression, Random Forest, and XGBoost" loading="lazy" />
+            </div>
+            <figcaption>
+              <strong>Key Insight:</strong> Tree-based models dominate the high-precision, high-recall upper-right corner on the held-out chronological test set, far surpassing the no-skill baseline (0.3320%) and linear baseline (0.7891 PR-AUC).
+            </figcaption>
+          </figure>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Author Footer -->
+  <footer class="footer">
+    <div class="footer-inner glass-card">
+      <div class="footer-author">
+        <p class="footer-built">Built by <strong>Ashutosh Kumar</strong></p>
+        <p class="footer-sub">ML Zoomcamp Capstone 1 &middot; FastAPI + XGBoost + Interactive Web UI</p>
+      </div>
+      <div class="footer-links">
+        <a class="icon-btn" href="https://github.com/ashuzzz151" target="_blank" rel="noopener noreferrer" aria-label="GitHub profile">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <path d="M12 .5C5.65.5.5 5.65.5 12c0 5.08 3.29 9.39 7.86 10.91.57.1.78-.25.78-.55 0-.27-.01-1.17-.02-2.12-3.2.7-3.88-1.36-3.88-1.36-.52-1.33-1.28-1.69-1.28-1.69-1.04-.71.08-.7.08-.7 1.15.08 1.76 1.18 1.76 1.18 1.02 1.75 2.68 1.25 3.33.95.1-.74.4-1.25.73-1.54-2.55-.29-5.24-1.28-5.24-5.68 0-1.26.45-2.28 1.18-3.09-.12-.29-.51-1.46.11-3.04 0 0 .97-.31 3.17 1.18a11 11 0 0 1 5.77 0c2.2-1.49 3.16-1.18 3.16-1.18.63 1.58.24 2.75.12 3.04.74.81 1.18 1.83 1.18 3.09 0 4.41-2.69 5.39-5.25 5.67.41.36.78 1.06.78 2.13 0 1.54-.01 2.78-.01 3.16 0 .31.21.66.79.55A11.51 11.51 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5Z"/>
+          </svg>
+          <span>GitHub</span>
+        </a>
+        <a class="icon-btn" href="https://www.linkedin.com/in/ashuzzz151" target="_blank" rel="noopener noreferrer" aria-label="LinkedIn profile">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <path d="M4.98 3.5a2.5 2.5 0 1 1 0 5 2.5 2.5 0 0 1 0-5ZM3 9h4v12H3V9Zm7 0h3.8v1.64h.05c.53-1 1.83-2.06 3.77-2.06C21.64 8.58 22 11.1 22 14.37V21h-4v-5.86c0-1.4-.03-3.2-1.95-3.2-1.95 0-2.25 1.52-2.25 3.1V21h-4V9Z"/>
+          </svg>
+          <span>LinkedIn</span>
+        </a>
+        <a class="icon-btn" href="https://www.kaggle.com/datasets/ealaxi/paysim1" target="_blank" rel="noopener noreferrer" aria-label="Kaggle PaySim dataset">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/><path d="M3 12c0 1.66 4 3 9 3s9-1.34 9-3"/>
+          </svg>
+          <span>Kaggle Dataset</span>
+        </a>
+        <a class="icon-btn icon-btn-accent" href="/docs" target="_blank" rel="noopener noreferrer" aria-label="Swagger API documentation">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/>
+          </svg>
+          <span>Swagger /docs</span>
+        </a>
+      </div>
+    </div>
+  </footer>
 
   <script src="/static/app.js"></script>
 </body>
